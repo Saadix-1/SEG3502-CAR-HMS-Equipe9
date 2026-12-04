@@ -1,5 +1,5 @@
-# Contrat initial (Gherkin en français) — étapes non implémentées
 # language: fr
+@saad
 Fonctionnalité: Enregistrer un randonneur
   Scénario: Inscription valide d'un membre majeur
     Étant donné qu'un membre possède un code d'invitation valide

@@ -1,5 +1,5 @@
-# Contrat initial (Gherkin en français) — étapes non implémentées
 # language: fr
+@saad
 Fonctionnalité: Annuler une inscription
   Scénario: Promotion du premier randonneur en attente
     Étant donné qu'une randonnée complète a une inscription confirmée et une liste d'attente

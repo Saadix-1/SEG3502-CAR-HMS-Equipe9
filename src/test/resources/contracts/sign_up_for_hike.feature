@@ -1,5 +1,5 @@
-# Contrat initial (Gherkin en français) — étapes non implémentées
 # language: fr
+@saad
 Fonctionnalité: S'inscrire à une randonnée
   Scénario: Une place est disponible
     Étant donné qu'un randonneur connecté a une adhésion active

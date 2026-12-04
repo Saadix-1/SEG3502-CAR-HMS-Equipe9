@@ -1,5 +1,5 @@
-# Contrat initial (Gherkin en français) — étapes non implémentées
 # language: fr
+@saad
 Fonctionnalité: Parcourir les randonnées ouvertes
   Scénario: Lister les randonnées ouvertes par date
     Étant donné que des randonnées ouvertes existent
