@@ -15,3 +15,17 @@ interface InvitationCodeService {
 interface PasswordEncoder {
     fun encode(rawPassword: String): String
 }
+
+enum class UserRole {
+    HIKER,
+    ADMIN
+}
+
+data class CurrentActor(
+    val id: String,
+    val role: UserRole
+)
+
+interface CurrentUserProvider {
+    fun currentActor(): CurrentActor
+}

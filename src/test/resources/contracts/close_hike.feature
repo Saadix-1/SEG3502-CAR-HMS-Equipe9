@@ -1,4 +1,5 @@
 # language: fr
+@uc08
 Fonctionnalité: Fermer une randonnée
 
   Scénario: Fermer automatiquement une randonnée après la date limite

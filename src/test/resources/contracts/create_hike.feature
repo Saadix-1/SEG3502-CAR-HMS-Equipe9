@@ -1,5 +1,6 @@
 # Contrat initial (Gherkin en français) — étapes non implémentées
 # language: fr
+@uc10
 Fonctionnalité: Créer une randonnée
   Scénario: Création d'une randonnée valide
     Étant donné qu'un organisateur connecté possède un certificat valide à la date prévue

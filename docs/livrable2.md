@@ -44,7 +44,7 @@ Les hypothèses H1 à H8 du livrable 1 restent valides. Décisions ajoutées pen
 - **D8 — Rangs de la liste d'attente.** Lorsqu'un randonneur en attente est promu ou se retire, les randonneurs suivants avancent d'un rang.
 - **D9 — Échec du courriel (H6).** Les implémentations des commandes interceptent l'échec du service de courriel : la modification du domaine (inscription, promotion) est conservée.
 - **D10 — Services extérieurs.** `EmailService`, `InvitationCodeService` (H2) et `PasswordEncoder` (H4) sont des interfaces du paquetage `application.services`. L'heure courante est injectée par un `java.time.Clock` pour rendre les règles de date testables.
-- **D11 — Événements de domaine.** Chaque changement d'état d'une postcondition émet un événement par l'interface `DomainEventEmitter` : `HikerRegistered`, `HikerSignedUp`, `HikerWaitlisted`, `HikeBecameFull`, `HikeReopened`, `RegistrationCancelled`, `WaitlistedHikerPromoted` (et `HikeCreated`, `HikeClosed`, `HikeCancelled` pour les cas de Priso).
+- **D11 — Événements de domaine.** Chaque changement d'état d'une postcondition émet un événement par l'interface `DomainEventEmitter` : `HikerRegistered`, `HikerSignedUp`, `HikerWaitlisted`, `HikeBecameFull`, `HikeReopened`, `RegistrationCancelled`, `WaitlistedHikerPromoted` (et `HikeCreated`, `HikeClosed`, `HikeCancelled` pour les cas de Priso), ainsi que `HikerContactUpdated`, `HikerMembershipUpdated` et `OrganizerApproved` pour UC-07.
 
 ## 4. Modèle du domaine
 
@@ -159,15 +159,174 @@ Agrégat **Inscription** (racine `Registration`). `hikeId` référence l'agréga
 
 ### 4.3 Gestion des randonneurs (`hikers`) — Priso
 
-> **À compléter par Priso.** Base déjà présente dans le code (créée pour UC-02 et UC-05) : `Hiker` (racine, id = courriel), objets-valeurs `EmergencyContact` et `Waiver`, énumérations `SkillLevel` et `MembershipStatus`, `HikerFactory`, `HikerRepository`, `HikerFacade`. À ajouter : certificat de chef de randonnée, niveau d'organisateur, rôles.
+```mermaid
+classDiagram
+direction LR
+class Hiker {
+ <<AggregateRoot>>
+ id: String
+ fullName: String
+ phone: String
+ address: String
+ birthDate: LocalDate
+ passwordHash: String
+ organizerLevel: String
+ hasActiveMembership: Boolean
+ updateContactInfo(fullName, phone, address, emergencyContact)
+ updateMembershipStatus(status)
+ approveOrganizer(certificate)
+ isMinorOn(date) Boolean
+}
+class EmergencyContact {
+ <<ValueObject>>
+ name: String
+ phone: String
+}
+class Waiver {
+ <<ValueObject>>
+ acceptedAt: Instant
+ guardianName: String
+}
+class OrganizerCertificate {
+ <<ValueObject>>
+ number: String
+ issueDate: LocalDate
+ expiryDate: LocalDate
+ organizerLevel: String
+ isValidOn(date) Boolean
+}
+class SkillLevel {
+ <<enumeration>>
+ DEBUTANT
+ INTERMEDIAIRE
+ AVANCE
+ EXPERT
+}
+class MembershipStatus {
+ <<enumeration>>
+ ACTIVE
+ INACTIVE
+}
+class HikerRepository {
+ <<interface>>
+ save(hiker)
+ findById(hikerId)
+ existsById(hikerId) Boolean
+}
+class HikerFactory {
+ <<interface>>
+ createHiker(data) Hiker
+}
+class HikerFacade {
+ <<interface>>
+ registerHiker(...)
+ getHiker(hikerId) Hiker
+ findHiker(hikerId)
+ updateHiker(hikerId, fullName, phone, address, emergencyContact, membershipStatus, certificate)
+}
+class HikerFacadeImpl
+class HikerContactUpdated {
+ hikerId: String
+ occurredAt: Instant
+}
+class HikerMembershipUpdated {
+ hikerId: String
+ status: MembershipStatus
+ occurredAt: Instant
+}
+class OrganizerApproved {
+ hikerId: String
+ certificateNumber: String
+ occurredAt: Instant
+}
+HikerFacadeImpl ..|> HikerFacade
+HikerFacadeImpl --> HikerRepository
+HikerFacadeImpl --> HikerFactory
+HikerFacadeImpl ..> HikerContactUpdated
+HikerFacadeImpl ..> HikerMembershipUpdated
+HikerFacadeImpl ..> OrganizerApproved
+Hiker "1" o-- "1" EmergencyContact
+Hiker "1" o-- "1" Waiver
+Hiker "1" o-- "0..1" OrganizerCertificate
+Hiker --> SkillLevel
+Hiker --> MembershipStatus
+HikerRepository ..> Hiker
+HikerFactory ..> Hiker
+HikerFacade ..> Hiker
+```
+
+Le courriel identifie le randonneur. Le niveau d'organisateur est dérivé du certificat facultatif. Les rôles HIKER et ADMIN sont portés par CurrentActor dans la couche application, et non par Hiker. UC-07 délègue les modifications à HikerFacade, dont l’implémentation sauvegarde le randonneur et émet les événements correspondant aux changements effectifs.
 
 ### 4.4 Gestion des sentiers (`trails`) — Priso
 
-> **À compléter par Priso.**
+```mermaid
+classDiagram
+direction LR
+class TrailAvailabilityService {
+ <<interface>>
+ findTrail(trailId) TrailInfo
+ isCcnAuthorized(trailId) Boolean
+ isOpen(trailId, date) Boolean
+}
+class TrailInfo {
+ <<ValueObject>>
+ trailId: String
+ trailName: String
+ difficulty: Difficulty
+}
+class Difficulty {
+ <<enumeration>>
+ FACILE
+ MODERE
+ DIFFICILE
+ TRES_DIFFICILE
+}
+class CreateHikeImpl
+CreateHikeImpl ..> TrailAvailabilityService
+TrailAvailabilityService ..> TrailInfo
+TrailInfo --> Difficulty
+```
+
+Vue des interfaces réellement implémentées : TrailAvailabilityService appartient à application.services et TrailInfo à domain.hikes. Aucun agrégat Trail autonome ni adaptateur CCN réel n'est fourni dans cette version.
 
 ### 4.5 Notifications et rappels (`notifications`) — Priso
 
-> **À compléter par Priso.**
+```mermaid
+classDiagram
+direction LR
+class EmailService {
+ <<interface>>
+ send(to, subject, body)
+}
+class WeatherForecastService {
+ <<interface>>
+ forecastFor(trailName) String
+}
+class ReminderHistory {
+ <<interface>>
+ hasBeenSent(hikeId) Boolean
+ markAsSent(hikeId)
+}
+class NotificationRetryQueue {
+ <<interface>>
+ enqueue(notification)
+}
+class PendingNotification {
+ recipient: String
+ subject: String
+ body: String
+}
+class SendHikeReminderImpl
+class CancelHikeImpl
+SendHikeReminderImpl ..> EmailService
+SendHikeReminderImpl ..> WeatherForecastService
+SendHikeReminderImpl ..> ReminderHistory
+CancelHikeImpl ..> EmailService
+CancelHikeImpl ..> NotificationRetryQueue
+NotificationRetryQueue ..> PendingNotification
+```
+
+Ces interfaces et données appartiennent à application.services. Les tests utilisent des stubs. La file conserve les notifications échouées, sans mécanisme de réexpédition fourni.
 
 ## 5. Réalisations de cas d'utilisation
 
@@ -382,9 +541,282 @@ sequenceDiagram
 
 Si aucune promotion n'a lieu et que la randonnée était complète, `HikeFacade.reopen` rouvre la randonnée (`hike.reopen`, sauvegarde, événement `HikeReopened`), selon le même schéma que `markFull` en 5.3.
 
-### 5.5 à 5.9 — UC-07, UC-08, UC-09, UC-10, UC-11 (Priso)
+### 5.5 UC-07 — Mettre à jour un randonneur (Priso)
 
-> **À compléter par Priso** : diagrammes de niveau 1 et de niveau 2 pour Mettre à jour un randonneur, Fermer une randonnée, Envoyer un rappel, Créer une randonnée et Annuler une randonnée. La façade `HikeFacade` offre déjà `createHike`, `closeHike` et `cancelHike`, qui émettent `HikeCreated`, `HikeClosed` et `HikeCancelled`.
+**Niveau 1**
+
+```mermaid
+sequenceDiagram
+actor U as Randonneur ou administrateur
+participant A as :UpdateHikerImpl
+participant C as :CurrentUserProvider
+participant F as :HikerFacade
+U->>A: updateHiker(query)
+A->>C: currentActor()
+C-->>A: actor
+alt accès non autorisé
+ A-->>U: DomainRuleViolation
+else accès autorisé
+ Note over A: valider et convertir les données
+ A->>F: updateHiker(hikerId, coordonnées, statut, certificat)
+ F-->>A: retour
+ A-->>U: succès
+end
+```
+
+**Niveau 2**
+
+```mermaid
+sequenceDiagram
+participant A as :UpdateHikerImpl
+participant F as :HikerFacadeImpl
+participant R as :HikerRepository
+participant H as hiker:Hiker
+participant E as :DomainEventEmitter
+A->>F: updateHiker(...)
+F->>R: findById(hikerId)
+R-->>F: hiker
+Note over F: valider les coordonnées et détecter les changements
+opt au moins un changement
+ opt coordonnées modifiées
+  F->>H: updateContactInfo(...)
+ end
+ opt adhésion modifiée
+  F->>H: updateMembershipStatus(status)
+ end
+ opt certificat modifié
+  F->>H: approveOrganizer(certificate)
+ end
+ F->>R: save(hiker)
+ opt coordonnées modifiées
+  F->>E: emit(HikerContactUpdated)
+ end
+ opt adhésion modifiée
+  F->>E: emit(HikerMembershipUpdated)
+ end
+ opt certificat modifié
+  F->>E: emit(OrganizerApproved)
+ end
+end
+F-->>A: retour
+```
+
+Les autorisations sont contrôlées dans la couche application. La façade assure les modifications et émet les événements après sauvegarde. Les quatre scénarios vérifient notamment les trois types d’événements et le refus d’une modification non autorisée de l’adhésion.
+
+### 5.6 UC-08 — Fermer une randonnée (Priso)
+
+**Niveau 1**
+
+```mermaid
+sequenceDiagram
+actor S as Système
+participant A as :CloseHikeImpl
+participant F as :HikeFacade
+S->>A: closeHike(query)
+A->>F: getHike(hikeId)
+F-->>A: hike
+alt annulée, fermée ou échéance non atteinte
+ A-->>S: aucune modification
+else échéance atteinte
+ A->>F: closeHike(hikeId)
+ A-->>S: fermeture effectuée
+end
+```
+
+**Niveau 2**
+
+```mermaid
+sequenceDiagram
+participant F as :HikeFacadeImpl
+participant R as :HikeRepository
+participant H as hike:Hike
+participant E as :DomainEventEmitter
+F->>R: findById(hikeId)
+R-->>F: hike
+F->>H: close(clock.instant(), SYSTEME)
+F->>R: save(hike)
+F->>E: emit(HikeClosed)
+```
+
+La transition est conservée dans l’historique. La date de traitement provient de la commande.
+
+### 5.7 UC-09 — Envoyer un rappel (Priso)
+
+**Niveau 1**
+
+```mermaid
+sequenceDiagram
+actor S as Système
+participant A as :SendHikeReminderImpl
+participant F as :HikeFacade
+participant M as :ReminderHistory
+participant W as :WeatherForecastService
+participant R as :RegistrationFacade
+participant K as :HikerFacade
+participant E as :EmailService
+S->>A: sendHikeReminder(query)
+A->>F: getHike(hikeId)
+F-->>A: hike
+opt randonnée non annulée
+ A->>M: hasBeenSent(hikeId)
+ M-->>A: déjà envoyé ?
+ opt non envoyé et départ demain
+  A->>W: forecastFor(trailName)
+  alt météo disponible
+   W-->>A: prévisions
+  else indisponible
+   W-->>A: exception
+   Note over A: texte de remplacement
+  end
+  A->>R: activeHikerIds(hikeId)
+  R-->>A: participants
+  loop chaque participant
+   A->>K: getHiker(hikerId)
+   K-->>A: hiker
+   A->>E: send(hiker.id, subject, body)
+  end
+  A->>M: markAsSent(hikeId)
+ end
+end
+```
+
+**Niveau 2**
+
+```mermaid
+sequenceDiagram
+participant F as :HikeFacadeImpl
+participant HR as :HikeRepository
+participant R as :RegistrationFacadeImpl
+participant RR as :RegistrationRepository
+participant K as :HikerFacadeImpl
+participant KR as :HikerRepository
+F->>HR: findById(hikeId)
+HR-->>F: hike
+R->>RR: findByHike(hikeId)
+RR-->>R: registrations
+Note over R: filtrer isActive et extraire hikerId
+loop chaque participant
+ K->>KR: findById(hikerId)
+ KR-->>K: hiker
+end
+```
+
+Lecture seule des agrégats. L’historique est marqué après les envois. Un échec de courriel interrompt le traitement ; un nouvel essai peut répéter des envois partiels. Une randonnée FERMEE reste admissible au rappel ; le scénario supplémentaire valide ce comportement.
+
+### 5.8 UC-10 — Créer une randonnée (Priso)
+
+**Niveau 1**
+
+```mermaid
+sequenceDiagram
+actor O as Organisateur
+participant A as :CreateHikeImpl
+participant C as :CurrentUserProvider
+participant K as :HikerFacade
+participant T as :TrailAvailabilityService
+participant F as :HikeFacade
+O->>A: createHike(query)
+A->>C: currentActor()
+C-->>A: actor
+Note over A: vérifier identité
+A->>K: getHiker(organizerEmail)
+K-->>A: organizer
+Note over A: dates et certificat valide au départ
+A->>T: findTrail(trailId)
+T-->>A: trail
+A->>T: isCcnAuthorized(trailId)
+T-->>A: autorisé ?
+A->>T: isOpen(trailId, date)
+T-->>A: ouvert ?
+Note over A: niveau, échéance, titre, description, durée et capacité
+alt données valides
+ A->>F: createHike(organizerId, title, description, trail, start, durationMinutes, deadline, capacity)
+ F-->>A: hikeId
+ A-->>O: hikeId
+else règle violée
+ A-->>O: DomainRuleViolation
+end
+```
+
+**Niveau 2**
+
+```mermaid
+sequenceDiagram
+participant K as :HikerFacadeImpl
+participant KR as :HikerRepository
+participant F as :HikeFacadeImpl
+participant FA as :HikeFactory
+participant R as :HikeRepository
+participant E as :DomainEventEmitter
+K->>KR: findById(organizerEmail)
+KR-->>K: organizer
+Note over F: construire HikeSchedule et Capacity
+F->>FA: createHike(organizerId, title, description, trail, schedule, capacity)
+FA-->>F: hike
+F->>R: save(hike)
+F->>E: emit(HikeCreated)
+```
+
+Le sentier est copié sous forme de TrailInfo. La fabrique fournit la randonnée et son identifiant ; le scénario valide vérifie sa présence et le statut OUVERTE.
+
+### 5.9 UC-11 — Annuler une randonnée (Priso)
+
+**Niveau 1**
+
+```mermaid
+sequenceDiagram
+actor O as Organisateur
+participant A as :CancelHikeImpl
+participant F as :HikeFacade
+participant R as :RegistrationFacade
+participant E as :EmailService
+participant Q as :NotificationRetryQueue
+O->>A: cancelHike(query)
+Note over A: motif obligatoire
+A->>F: getHike(hikeId)
+F-->>A: hike
+Note over A: vérifier organizerId contre organizerEmail
+A->>F: cancelHike(hikeId, organizerEmail)
+F-->>A: annulation enregistrée
+A->>R: activeHikerIds(hikeId)
+R-->>A: participants
+loop chaque participant
+ A->>E: send(recipient, subject, body)
+ alt échec du courriel
+  E-->>A: exception
+  A->>Q: enqueue(notification)
+ else succès
+  E-->>A: envoyé
+ end
+end
+A-->>O: annulation effectuée
+```
+
+**Niveau 2**
+
+```mermaid
+sequenceDiagram
+participant F as :HikeFacadeImpl
+participant HR as :HikeRepository
+participant H as hike:Hike
+participant E as :DomainEventEmitter
+participant R as :RegistrationFacadeImpl
+participant RR as :RegistrationRepository
+F->>HR: findById(hikeId)
+HR-->>F: hike
+F->>H: cancel(now(), clock.instant(), actorId)
+alt randonnée déjà commencée ou règle violée
+ H-->>F: DomainRuleViolation
+else annulation autorisée
+ F->>HR: save(hike)
+ F->>E: emit(HikeCancelled)
+ R->>RR: findByHike(hikeId)
+ RR-->>R: registrations
+ Note over R: filtrer isActive et extraire hikerId
+end
+```
+
+L’annulation précède les notifications. Le motif est inclus dans le courriel, mais n’est pas transmis à la façade. L’identité est comparée au courriel de la commande, sans CurrentUserProvider dans cette implémentation.
 
 Se connecter (UC-03), Se déconnecter (UC-04) et Générer le rapport d'utilisation des sentiers (UC-12) n'ont pas de réalisation, comme le demande l'énoncé.
 
@@ -395,7 +827,7 @@ Se connecter (UC-03), Se déconnecter (UC-04) et Générer le rapport d'utilisat
 | Domaine | `src/main/kotlin/ca/cairn/carhms/domain/<sous-domaine>/` (entités, objets-valeurs, événements, fabriques, dépôts, services, façades) |
 | Événements communs | `domain/common` (`DomainEvent`, `DomainEventEmitter`, `DomainRuleViolation`) |
 | Implémentations des commandes | `application/usecases/implementation/` |
-| Services extérieurs | `application/services/` (`EmailService`, `InvitationCodeService`, `PasswordEncoder`) |
+| Services extérieurs | `application/services/` (`EmailService`, `InvitationCodeService`, `PasswordEncoder`, `CurrentUserProvider`, `TrailAvailabilityService`, `WeatherForecastService`, `ReminderHistory`, `NotificationRetryQueue`) |
 | Stubs | `src/test/kotlin/ca/cairn/carhms/stubs/` (fabriques, dépôts en mémoire, émetteur d'événements, services, horloge) |
 | Définitions d'étapes | `src/test/kotlin/ca/cairn/carhms/contracts/` |
 | Contrats | `src/test/resources/contracts/*.feature` |
@@ -407,9 +839,20 @@ Exécution (JDK 17 ou plus récent, idéalement JDK 21) :
 ./gradlew test -Dcucumber.filter.tags=@saad     # contrats UC-01, UC-02, UC-05, UC-06 seulement
 ```
 
+Tests de Priso :
+
+```bash
+./gradlew test -Dcucumber.filter.tags="@uc07 or @uc08 or @uc09 or @uc10 or @uc11"
+./gradlew clean test
+```
+
+Résultat observé : 25 scénarios réussis, dont 16 pour UC-07 à UC-11, aucun échec ni scénario ignoré, et aucun avertissement de compilation lors de la dernière exécution de `./gradlew clean test`. Les services externes sont simulés. Les diagrammes décrivent la version actuelle et les écarts signalés restent à traiter selon les exigences du livrable.
+
 ## 7. Déclaration d'utilisation de l'IA générative
 
 L'équipe a utilisé un assistant d'IA générative (Claude, Anthropic) pour proposer une première version du code du domaine des sous-domaines `hikes` et `registrations`, des définitions d'étapes, des stubs et des diagrammes Mermaid, à partir de notre livrable 1. L'équipe a vérifié chaque proposition par rapport aux contrats et aux exigences, l'a corrigée au besoin, et a exécuté les contrats avant la remise. Les décisions de conception de la section 3 ont été validées par l'équipe.
+
+Priso a également utilisé ChatGPT (OpenAI) pour proposer et corriger les implémentations UC-07 à UC-11, les stubs, les étapes Cucumber et la documentation Mermaid. Les contrats ont été exécutés avec succès sur le poste de développement. Les diagrammes et les choix architecturaux restent à relire par l’équipe avant remise.
 
 ## 8. Références
 
