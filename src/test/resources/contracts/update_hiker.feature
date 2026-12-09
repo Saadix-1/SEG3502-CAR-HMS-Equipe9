@@ -1,5 +1,6 @@
 # Contrat initial (Gherkin en français) — étapes non implémentées
 # language: fr
+@uc07
 Fonctionnalité: Mettre à jour un randonneur
   Scénario: Un randonneur change son numéro de téléphone
     Étant donné qu'un randonneur est connecté
@@ -16,3 +17,9 @@ Fonctionnalité: Mettre à jour un randonneur
     Étant donné qu'un randonneur non administrateur est connecté
     Quand il tente de changer son statut d'adhésion
     Alors la modification est refusée
+
+  Scénario: Un administrateur modifie le statut d'adhésion
+    Étant donné un administrateur est connecté
+    Et un randonneur existe
+    Quand il désactive l'adhésion du randonneur
+    Alors le statut d'adhésion est modifié et un événement est émis

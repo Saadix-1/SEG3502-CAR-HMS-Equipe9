@@ -10,6 +10,10 @@ import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
+import ca.cairn.carhms.application.services.NotificationRetryQueue
+import ca.cairn.carhms.application.services.PendingNotification
+import ca.cairn.carhms.application.services.ReminderHistory
+import ca.cairn.carhms.application.services.WeatherForecastService
 
 /** Horloge modifiable pour simuler le passage du temps (date limite, etc.). */
 class MutableClock(private var current: Instant, private val zone: ZoneId = ZoneOffset.UTC) : Clock() {
@@ -54,4 +58,34 @@ class StubInvitationCodeService(vararg codes: String) : InvitationCodeService {
 
 class StubPasswordEncoder : PasswordEncoder {
     override fun encode(rawPassword: String): String = "hash:" + rawPassword.reversed()
+}
+/** File d'attente de test pour les notifications à renvoyer. */
+class StubNotificationRetryQueue : NotificationRetryQueue {
+    val pending = mutableListOf<PendingNotification>()
+
+    override fun enqueue(notification: PendingNotification) {
+        pending.add(notification)
+    }
+}
+class StubWeatherForecastService : WeatherForecastService {
+    var available = true
+
+    override fun forecastFor(trailName: String): String {
+        if (!available) {
+            throw IllegalStateException("Service météorologique indisponible")
+        }
+
+        return "Ensoleillé, température de 18 degrés"
+    }
+}
+
+class StubReminderHistory : ReminderHistory {
+    private val sentReminders = mutableSetOf<String>()
+
+    override fun hasBeenSent(hikeId: String): Boolean =
+        hikeId in sentReminders
+
+    override fun markAsSent(hikeId: String) {
+        sentReminders.add(hikeId)
+    }
 }

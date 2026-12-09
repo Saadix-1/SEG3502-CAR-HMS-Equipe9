@@ -1,4 +1,5 @@
 # language: fr
+@uc11
 Fonctionnalité: Annuler une randonnée
 
   Scénario: Annuler une randonnée avant son commencement

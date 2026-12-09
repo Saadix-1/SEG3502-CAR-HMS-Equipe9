@@ -1,3 +1,4 @@
+
 package ca.cairn.carhms.domain.hikers
 
 import ca.cairn.carhms.domain.common.DomainRuleViolation
@@ -5,7 +6,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.Period
 
-/** Niveaux d'habileté des randonneurs, ordonnés par rang (correspondance avec Difficulty, H1). */
 enum class SkillLevel(val label: String, val rank: Int) {
     DEBUTANT("débutant", 1),
     INTERMEDIAIRE("intermédiaire", 2),
@@ -14,27 +14,46 @@ enum class SkillLevel(val label: String, val rank: Int) {
 
     companion object {
         fun fromLabel(label: String): SkillLevel =
-            entries.firstOrNull { it.label.equals(label.trim(), ignoreCase = true) || it.name.equals(label.trim(), ignoreCase = true) }
-                ?: throw DomainRuleViolation("Niveau d'habileté inconnu : $label")
+            entries.firstOrNull {
+                it.label.equals(label.trim(), ignoreCase = true) ||
+                it.name.equals(label.trim(), ignoreCase = true)
+            } ?: throw DomainRuleViolation("Niveau d'habileté inconnu : $label")
     }
 }
 
 enum class MembershipStatus { ACTIVE, INACTIVE }
 
-/** Objet-valeur : personne-ressource en cas d'urgence. */
 data class EmergencyContact(val name: String, val phone: String) {
     init {
-        if (name.isBlank() || phone.isBlank()) throw DomainRuleViolation("Personne-ressource incomplète")
+        if (name.isBlank() || phone.isBlank()) {
+            throw DomainRuleViolation("Personne-ressource incomplète")
+        }
     }
 }
 
-/** Objet-valeur : décharge acceptée (par le randonneur ou, s'il est mineur, par son tuteur légal). */
 data class Waiver(val acceptedAt: Instant, val guardianName: String?)
 
-/**
- * Entité racine de l'agrégat Randonneur, identifiée par son courriel (H4).
- * Base minimale requise par UC-02 et UC-05; complétée par le travail de Priso (UC-07, certificats, rôles).
- */
+/** Certificat autorisant un randonneur à organiser des randonnées. */
+data class OrganizerCertificate(
+    val number: String,
+    val issueDate: LocalDate,
+    val expiryDate: LocalDate,
+    val organizerLevel: String
+) {
+    init {
+        if (number.isBlank()) throw DomainRuleViolation("Numéro de certificat invalide")
+        if (expiryDate.isBefore(issueDate)) {
+            throw DomainRuleViolation("La date d'expiration précède la date d'émission")
+        }
+        if (organizerLevel.isBlank()) {
+            throw DomainRuleViolation("Niveau d'organisateur obligatoire")
+        }
+    }
+
+    fun isValidOn(date: LocalDate): Boolean =
+        !date.isBefore(issueDate) && !date.isAfter(expiryDate)
+}
+
 class Hiker(
     val id: String,
     fullName: String,
@@ -49,7 +68,9 @@ class Hiker(
 ) {
     init {
         if (!id.contains("@")) throw DomainRuleViolation("Courriel invalide")
-        if (fullName.isBlank() || phone.isBlank() || address.isBlank()) throw DomainRuleViolation("Champs obligatoires manquants")
+        if (fullName.isBlank() || phone.isBlank() || address.isBlank()) {
+            throw DomainRuleViolation("Champs obligatoires manquants")
+        }
     }
 
     var fullName: String = fullName
@@ -63,14 +84,44 @@ class Hiker(
     var membershipStatus: MembershipStatus = membershipStatus
         private set
 
-    val hasActiveMembership: Boolean get() = membershipStatus == MembershipStatus.ACTIVE
+    var organizerCertificate: OrganizerCertificate? = null
+        private set
 
-    fun isMinorOn(date: LocalDate): Boolean = Period.between(birthDate, date).years < 18
+    val organizerLevel: String?
+        get() = organizerCertificate?.organizerLevel
 
-    fun updateContactInfo(fullName: String?, phone: String?, address: String?, emergencyContact: EmergencyContact?) {
-        fullName?.let { if (it.isBlank()) throw DomainRuleViolation("Nom invalide"); this.fullName = it }
-        phone?.let { if (it.isBlank()) throw DomainRuleViolation("Téléphone invalide"); this.phone = it }
-        address?.let { if (it.isBlank()) throw DomainRuleViolation("Adresse invalide"); this.address = it }
+    val hasActiveMembership: Boolean
+        get() = membershipStatus == MembershipStatus.ACTIVE
+
+    fun isMinorOn(date: LocalDate): Boolean =
+        Period.between(birthDate, date).years < 18
+
+    fun updateContactInfo(
+        fullName: String?,
+        phone: String?,
+        address: String?,
+        emergencyContact: EmergencyContact?
+    ) {
+        fullName?.let {
+            if (it.isBlank()) throw DomainRuleViolation("Nom invalide")
+            this.fullName = it
+        }
+        phone?.let {
+            if (it.isBlank()) throw DomainRuleViolation("Téléphone invalide")
+            this.phone = it
+        }
+        address?.let {
+            if (it.isBlank()) throw DomainRuleViolation("Adresse invalide")
+            this.address = it
+        }
         emergencyContact?.let { this.emergencyContact = it }
+    }
+
+    fun updateMembershipStatus(status: MembershipStatus) {
+        membershipStatus = status
+    }
+
+    fun approveOrganizer(certificate: OrganizerCertificate) {
+        organizerCertificate = certificate
     }
 }
