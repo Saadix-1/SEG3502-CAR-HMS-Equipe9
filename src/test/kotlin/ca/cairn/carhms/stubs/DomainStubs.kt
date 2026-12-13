@@ -56,6 +56,7 @@ class InMemoryRegistrationRepository : RegistrationRepository {
     override fun findByHike(hikeId: String): List<Registration> = store.values.filter { it.hikeId == hikeId }
     override fun findActive(hikeId: String, hikerId: String): Registration? =
         store.values.firstOrNull { it.hikeId == hikeId && it.hikerId == hikerId && it.isActive }
+    override fun findByHiker(hikerId: String): List<Registration> = store.values.filter { it.hikerId == hikerId }
 }
 
 // ---------- Randonneurs ----------

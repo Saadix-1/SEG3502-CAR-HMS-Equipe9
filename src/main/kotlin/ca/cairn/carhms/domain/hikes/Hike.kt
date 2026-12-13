@@ -67,4 +67,23 @@ class Hike(
         transitions += StatusTransition(status, to, at, by)
         status = to
     }
+
+    companion object {
+        /**
+         * Reconstitue une randonnée existante à partir de son état persistant (livrable 3).
+         * Utilisé par les dépôts de l'infrastructure; le statut courant est le dernier de l'historique.
+         */
+        fun restore(
+            id: String, organizerId: String, title: String, description: String,
+            trail: TrailInfo, schedule: HikeSchedule, capacity: Capacity,
+            history: List<StatusTransition>
+        ): Hike {
+            if (history.isEmpty()) throw DomainRuleViolation("Historique de statut manquant")
+            val hike = Hike(id, organizerId, title, description, trail, schedule, capacity, history.first().at)
+            hike.transitions.clear()
+            hike.transitions.addAll(history)
+            hike.status = history.last().to
+            return hike
+        }
+    }
 }

@@ -58,4 +58,16 @@ class Registration(
         val current = waitlistPosition ?: return
         if (current.rank > 1) waitlistPosition = WaitlistPosition(current.rank - 1)
     }
+
+    companion object {
+        /** Reconstitue une inscription existante à partir de son état persistant (livrable 3). */
+        fun restore(
+            id: String, hikeId: String, hikerId: String, status: RegistrationStatus,
+            waitlistPosition: WaitlistPosition?, registeredAt: Instant, cancelledAt: Instant?
+        ): Registration {
+            val registration = Registration(id, hikeId, hikerId, status, waitlistPosition, registeredAt)
+            registration.cancelledAt = cancelledAt
+            return registration
+        }
+    }
 }

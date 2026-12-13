@@ -25,6 +25,9 @@ interface RegistrationFacade {
     fun cancel(hikeId: String, hikerId: String): CancellationResult
     fun confirmedCount(hikeId: String): Int
     fun activeHikerIds(hikeId: String): List<String>
+
+    /** Inscriptions actives d'un randonneur (vue « Mes inscriptions », livrable 3). */
+    fun activeRegistrationsOf(hikerId: String): List<Registration>
 }
 
 class RegistrationFacadeImpl(
@@ -88,4 +91,7 @@ class RegistrationFacadeImpl(
 
     override fun activeHikerIds(hikeId: String): List<String> =
         repository.findByHike(hikeId).filter { it.isActive }.map { it.hikerId }
+
+    override fun activeRegistrationsOf(hikerId: String): List<Registration> =
+        repository.findByHiker(hikerId).filter { it.isActive }
 }

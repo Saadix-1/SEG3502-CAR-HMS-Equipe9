@@ -1,0 +1,86 @@
+:root {
+  --green: #2f6b4f;
+  --green-dark: #22513b;
+  --bg: #f5f6f2;
+  --ink: #1f2a24;
+  --muted: #5d6b63;
+  --line: #d9ded8;
+  --red: #b3261e;
+  --amber: #a15c00;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1 { font-size: 1.6rem; margin: 0 0 1rem; }
+h2 { font-size: 1.15rem; margin: 0; }
+a { color: var(--green); }
+
+.topbar {
+  display: flex; align-items: center; gap: 1.5rem; padding: 0.75rem 1.5rem;
+  background: var(--green); color: #fff; flex-wrap: wrap;
+}
+.topbar a { color: #fff; text-decoration: none; }
+.brand { font-weight: 700; font-size: 1.15rem; }
+.brand span { font-weight: 400; opacity: 0.8; margin-left: 0.25rem; }
+.topbar nav { display: flex; gap: 1rem; flex: 1; }
+.topbar nav a { padding: 0.3rem 0; border-bottom: 2px solid transparent; }
+.topbar nav a.active { border-bottom-color: #fff; }
+.account { display: flex; align-items: center; gap: 0.6rem; }
+.who { opacity: 0.9; font-size: 0.9rem; }
+
+.content { max-width: 1100px; margin: 0 auto; padding: 1.5rem; }
+
+button, .button {
+  display: inline-block; border: 1px solid var(--green); background: var(--green); color: #fff;
+  border-radius: 6px; padding: 0.5rem 0.9rem; font: inherit; cursor: pointer; text-decoration: none;
+}
+button:hover:not(:disabled), .button:hover { background: var(--green-dark); }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+button.secondary, .button.secondary { background: transparent; color: inherit; border-color: currentColor; }
+.topbar button.secondary, .topbar .button.secondary { color: #fff; }
+button.danger { background: var(--red); border-color: var(--red); }
+
+input, select { font: inherit; padding: 0.45rem 0.55rem; border: 1px solid var(--line); border-radius: 6px; background: #fff; width: 100%; }
+label { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.9rem; color: var(--muted); }
+label.checkbox { flex-direction: row; align-items: center; color: var(--ink); }
+label.checkbox input { width: auto; }
+
+.filters { display: flex; gap: 0.75rem; align-items: flex-end; flex-wrap: wrap; margin-bottom: 1.25rem; }
+.filters label { min-width: 170px; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem; }
+.card header { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
+.card dl { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 0.75rem; margin: 0; font-size: 0.92rem; }
+.card dt { color: var(--muted); }
+.card dd { margin: 0; }
+
+.badge { font-size: 0.8rem; padding: 0.15rem 0.5rem; border-radius: 999px; background: #e7ece8; white-space: nowrap; }
+.badge[data-level="facile"] { background: #dff0e3; }
+.badge[data-level="modéré"] { background: #f3ecd2; }
+.badge[data-level="difficile"], .badge[data-level="très difficile"] { background: #f6dcd9; }
+.badge.ok { background: #dff0e3; }
+.badge.wait { background: #f3ecd2; }
+
+.panel { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 1.5rem; }
+.panel.narrow { max-width: 420px; margin: 2rem auto; }
+.panel form { display: flex; flex-direction: column; gap: 0.9rem; }
+.panel form.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem 1.25rem; }
+.full { grid-column: 1 / -1; }
+
+.notice { padding: 0.6rem 0.8rem; border-radius: 6px; }
+.notice.success { background: #dff0e3; }
+.notice.error { background: #f6dcd9; color: var(--red); }
+.hint { color: var(--amber); font-size: 0.88rem; margin: 0; }
+.muted, .empty { color: var(--muted); }
+
+table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+th, td { text-align: left; padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--line); font-size: 0.92rem; }
+th { background: #eef1ec; color: var(--muted); font-weight: 600; }
+
+@media (max-width: 700px) {
+  .panel form.grid { grid-template-columns: 1fr; }
+}
