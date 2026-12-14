@@ -37,8 +37,15 @@ class DemoDataSeeder(
     private val log = LoggerFactory.getLogger(javaClass)
 
     override fun run(args: ApplicationArguments) {
-        if (!properties.seedDemoData || hikerAccounts.count() > 0) return
-        tx.executeWithoutResult { seed() }
+        if (!properties.seedDemoData) return
+
+        tx.executeWithoutResult {
+            if (hikerAccounts.count() == 0L) {
+                seed()
+            }
+
+            seedSchedulerDemo()
+        }
         log.info("Données de démonstration créées (voir README pour les comptes de test)")
     }
 
@@ -65,6 +72,75 @@ class DemoDataSeeder(
 
         registrationFacade.signUp(pink, HIKER, 12)
         registrationFacade.signUp(wolf, ADMIN, 2)
+    }
+
+
+    private fun seedSchedulerDemo() {
+
+        if (hikeFacade.findAllHikes().any {
+                it.title == "DEMO - Rappel automatique"
+            }) {
+            return
+        }
+
+        val now = LocalDateTime.now(clock)
+
+        val trail = TrailInfo(
+            "LAC-PINK",
+            "Sentier du Lac-Pink",
+            Difficulty.FACILE
+        )
+
+        val tomorrow = now.toLocalDate()
+            .plusDays(1)
+            .atTime(10, 0)
+
+        val reminder = hikeFacade.createHike(
+            ORGANIZER,
+            "DEMO - Rappel automatique",
+            "Validation du rappel automatique UC-09.",
+            trail,
+            tomorrow,
+            120,
+            now.minusMinutes(10),
+            10
+        )
+
+        registrationFacade.signUp(
+            reminder, HIKER, 10
+        )
+
+        hikeFacade.createHike(
+            ORGANIZER,
+            "DEMO - Fermeture automatique",
+            "Validation de la fermeture automatique UC-08.",
+            trail,
+            now.plusDays(3),
+            120,
+            now.minusMinutes(10),
+            10
+        )
+
+        val cancelled = hikeFacade.createHike(
+            ORGANIZER,
+            "DEMO - Randonnée annulée",
+            "Validation de l'absence de rappel.",
+            trail,
+            tomorrow,
+            120,
+            now.plusMinutes(10),
+            10
+        )
+
+        registrationFacade.signUp(
+            cancelled, HIKER, 10
+        )
+
+        hikeFacade.cancelHike(
+            cancelled, ORGANIZER
+        )
+
+        log.info("Données de démonstration UC-08 et UC-09 créées")
     }
 
     private fun account(email: String, name: String, password: String, skill: String) {
