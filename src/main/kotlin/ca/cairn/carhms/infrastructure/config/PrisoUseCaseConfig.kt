@@ -103,4 +103,18 @@ class PrisoUseCaseConfig {
             sendHikeReminder,
             clock
         )
+
+    @Bean
+    fun generateTrailUsageReport(
+        hikes: HikeFacade,
+        registrations: RegistrationFacade,
+        trails: TrailAvailabilityService,
+        currentUserProvider: CurrentUserProvider
+    ): GenerateTrailUsageReport =
+        GenerateTrailUsageReportImpl(
+            hikes,
+            registrations,
+            trails,
+            currentUserProvider
+        )
 }
