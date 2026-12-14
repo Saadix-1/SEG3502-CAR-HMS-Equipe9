@@ -19,6 +19,10 @@ interface HikeFacade {
         capacity: Int
     ): String
 
+    fun findByOrganizer(organizerId: String): List<Hike>
+
+    fun findAllHikes(): List<Hike>
+
     fun getHike(hikeId: String): Hike
     fun findOpenHikes(criteria: HikeCriteria): List<Hike>
 
@@ -61,6 +65,14 @@ class HikeFacadeImpl(
         emitter.emit(HikeCreated(hike.id, organizerId, clock.instant()))
         return hike.id
     }
+
+    override fun findByOrganizer(organizerId: String): List<Hike> =
+        repository.findAll()
+            .filter { it.organizerId.equals(organizerId, ignoreCase = true) }
+            .sortedBy { it.schedule.start }
+
+    override fun findAllHikes(): List<Hike> =
+        repository.findAll()
 
     override fun getHike(hikeId: String): Hike =
         repository.findById(hikeId) ?: throw DomainRuleViolation("Randonnée introuvable : $hikeId")
