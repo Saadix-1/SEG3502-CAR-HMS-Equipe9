@@ -117,3 +117,30 @@ src/main/kotlin/ca/cairn/carhms/
 frontend/                 Application Angular 18 (Nginx en production)
 docker-compose.yml        db, mailpit, backend, frontend
 ```
+
+### Simulation d'une indisponibilité du service météorologique
+
+Pour tester le comportement du système lorsque les prévisions
+météorologiques sont indisponibles :
+
+```bash
+CARHMS_WEATHER_FORCE_FAILURE=true docker compose up -d backend
+```
+
+Lorsqu'une randonnée est prévue le lendemain et que son rappel
+n'a pas encore été envoyé, le système transmet le courriel
+sans prévisions météorologiques.
+
+Les courriels peuvent être consultés dans Mailpit :
+http://localhost:8025
+
+Les traitements automatiques sont exécutés toutes les 60 secondes.
+Ils peuvent également être déclenchés depuis l'espace administrateur.
+
+Pour rétablir le fonctionnement normal :
+
+```bash
+CARHMS_WEATHER_FORCE_FAILURE=false docker compose up -d backend
+```
+
+La simulation est désactivée par défaut.
