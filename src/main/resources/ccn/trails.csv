@@ -1,0 +1,5 @@
+id;name;difficulty;distanceKm;openingMonth;closingMonth
+LAC-PINK;Sentier du Lac-Pink;DIFFICILE;2.3;5;10
+KING;Sentier King Mountain;TRES_DIFFICILE;1.8;5;10
+WOLF;Sentier des Loups;TRES_DIFFICILE;10.1;5;10
+LUSKVILLE;Sentier des chutes de Luskville;TRES_DIFFICILE;4.2;5;10

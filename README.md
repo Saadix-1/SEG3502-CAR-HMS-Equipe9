@@ -38,7 +38,43 @@ Créés automatiquement au premier démarrage si la base est vide.
 
 ## Fermer une randonnée et envoyer un rappel sans attendre l'échéance
 
-> **À compléter par Priso** (planificateur et déclenchement manuel depuis l'écran Administration).
+Le planificateur Spring exécute les traitements
+automatiques toutes les 60 secondes.
+
+- UC-08 : fermeture des inscriptions après la date limite.
+- UC-09 : envoi des rappels la veille du départ.
+- Les randonnées annulées sont exclues des rappels.
+- Si le service météo est indisponible, le rappel est
+  envoyé sans prévisions météorologiques.
+
+### Démonstration
+
+1. Démarrer l'application avec Docker Compose.
+2. Se connecter comme administrateur.
+3. Ouvrir http://localhost:4200/admin.
+4. Cliquer sur **Exécuter les traitements automatiques**.
+5. Se connecter comme organisateur pour vérifier les
+   statuts des randonnées de démonstration.
+6. Ouvrir http://localhost:8025 pour consulter les rappels.
+
+Les données de démonstration comprennent :
+
+- DEMO - Rappel automatique
+- DEMO - Fermeture automatique
+- DEMO - Randonnée annulée
+
+L'historique des rappels est conservé dans PostgreSQL
+pour éviter les envois répétés lors des traitements
+successifs.
+
+### Données externes
+
+Les données des sentiers de la CCN sont répliquées dans
+`src/main/resources/ccn/trails.csv`.
+
+Les prévisions météorologiques sont récupérées auprès
+du service Open-Meteo.
+
 
 ## Développement sans Docker
 
