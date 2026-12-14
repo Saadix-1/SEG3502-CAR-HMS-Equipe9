@@ -1,3 +1,4 @@
+import { TrailReportComponent } from './trail-report.component';
 import { HttpClient } from '@angular/common/http';
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -10,9 +11,11 @@ import {
 @Component({
   selector: 'app-admin-page',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, TrailReportComponent],
   template: `
     <h1>Administration</h1>
+
+    <app-trail-report></app-trail-report>
 
     <section class="panel">
       <h2>Traitements automatiques</h2>
