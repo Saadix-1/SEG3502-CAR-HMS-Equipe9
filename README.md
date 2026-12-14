@@ -38,7 +38,43 @@ Créés automatiquement au premier démarrage si la base est vide.
 
 ## Fermer une randonnée et envoyer un rappel sans attendre l'échéance
 
-> **À compléter par Priso** (planificateur et déclenchement manuel depuis l'écran Administration).
+Le planificateur Spring exécute les traitements
+automatiques toutes les 60 secondes.
+
+- UC-08 : fermeture des inscriptions après la date limite.
+- UC-09 : envoi des rappels la veille du départ.
+- Les randonnées annulées sont exclues des rappels.
+- Si le service météo est indisponible, le rappel est
+  envoyé sans prévisions météorologiques.
+
+### Démonstration
+
+1. Démarrer l'application avec Docker Compose.
+2. Se connecter comme administrateur.
+3. Ouvrir http://localhost:4200/admin.
+4. Cliquer sur **Exécuter les traitements automatiques**.
+5. Se connecter comme organisateur pour vérifier les
+   statuts des randonnées de démonstration.
+6. Ouvrir http://localhost:8025 pour consulter les rappels.
+
+Les données de démonstration comprennent :
+
+- DEMO - Rappel automatique
+- DEMO - Fermeture automatique
+- DEMO - Randonnée annulée
+
+L'historique des rappels est conservé dans PostgreSQL
+pour éviter les envois répétés lors des traitements
+successifs.
+
+### Données externes
+
+Les données des sentiers de la CCN sont répliquées dans
+`src/main/resources/ccn/trails.csv`.
+
+Les prévisions météorologiques sont récupérées auprès
+du service Open-Meteo.
+
 
 ## Développement sans Docker
 
@@ -81,3 +117,30 @@ src/main/kotlin/ca/cairn/carhms/
 frontend/                 Application Angular 18 (Nginx en production)
 docker-compose.yml        db, mailpit, backend, frontend
 ```
+
+### Simulation d'une indisponibilité du service météorologique
+
+Pour tester le comportement du système lorsque les prévisions
+météorologiques sont indisponibles :
+
+```bash
+CARHMS_WEATHER_FORCE_FAILURE=true docker compose up -d backend
+```
+
+Lorsqu'une randonnée est prévue le lendemain et que son rappel
+n'a pas encore été envoyé, le système transmet le courriel
+sans prévisions météorologiques.
+
+Les courriels peuvent être consultés dans Mailpit :
+http://localhost:8025
+
+Les traitements automatiques sont exécutés toutes les 60 secondes.
+Ils peuvent également être déclenchés depuis l'espace administrateur.
+
+Pour rétablir le fonctionnement normal :
+
+```bash
+CARHMS_WEATHER_FORCE_FAILURE=false docker compose up -d backend
+```
+
+La simulation est désactivée par défaut.

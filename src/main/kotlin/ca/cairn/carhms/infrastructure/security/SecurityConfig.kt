@@ -44,7 +44,8 @@ class SecurityConfig {
                     // Administrateurs : gestion des membres, rapport, déclenchements manuels (UC-07, UC-08, UC-09, UC-12)
                     .requestMatchers("/api/admin/**").hasRole(Roles.ADMIN)
                     // Tout le reste de l'API exige une connexion
-                    .requestMatchers("/api/**").authenticated()
+                    .requestMatchers(HttpMethod.GET, "/api/me/organized-hikes").hasRole(Roles.ORGANIZER)
+                .requestMatchers("/api/**").authenticated()
                     .anyRequest().permitAll()
             }
             .exceptionHandling { it.authenticationEntryPoint(HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)) }
