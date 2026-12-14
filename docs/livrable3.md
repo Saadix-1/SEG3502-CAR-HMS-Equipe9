@@ -497,7 +497,7 @@ l'assistance de ChatGPT.
 
 ## 8. Démonstration
 
-> **À compléter** : lien vers la vidéo (environ 10 minutes, tous les cas d'utilisation, et le comportement lorsque le service météorologique est injoignable).
+Vidéo de démonstration (11 min, tous les cas d’utilisation et le service météo injoignable) : https://youtu.be/NYsE-1T4nXY
 
 ## 9. Références
 
