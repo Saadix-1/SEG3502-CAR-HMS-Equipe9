@@ -30,6 +30,7 @@ services:
       SPRING_MAIL_HOST: mailpit
       SPRING_MAIL_PORT: "1025"
       TZ: America/Toronto
+      CARHMS_WEATHER_FORCE_FAILURE: "${CARHMS_WEATHER_FORCE_FAILURE:-false}"
     depends_on:
       db:
         condition: service_healthy

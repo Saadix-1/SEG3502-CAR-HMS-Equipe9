@@ -3,6 +3,8 @@ package ca.cairn.carhms.infrastructure.services
 import ca.cairn.carhms.application.services.WeatherForecastService
 import com.fasterxml.jackson.databind.ObjectMapper
 import org.springframework.stereotype.Component
+import org.springframework.beans.factory.annotation.Value
+import org.slf4j.LoggerFactory
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
@@ -11,14 +13,23 @@ import java.time.Duration
 
 @Component
 class OpenMeteoAdapter(
-    private val mapper: ObjectMapper
+    private val mapper: ObjectMapper,
+    @Value("\${carhms.weather.force-failure:false}")
+    private val forceFailure: Boolean
 ) : WeatherForecastService {
+
+    private val log = LoggerFactory.getLogger(OpenMeteoAdapter::class.java)
 
     private val client = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(5))
         .build()
 
     override fun forecastFor(trailName: String): String {
+
+        if (forceFailure) {
+            log.warn("Simulation : service météorologique indisponible")
+            throw IllegalStateException("Service météo indisponible")
+        }
 
         val url = "https://api.open-meteo.com/v1/forecast" +
             "?latitude=45.50&longitude=-75.85" +
